@@ -17,7 +17,6 @@ from .adk_agents import (
     mestre_cofres_agent,
     cambista_agent,
     oraculo_agent,
-    expansao_pipeline,
     AGENTS_REGISTRY
 )
 
@@ -59,7 +58,7 @@ class ADKOrchestrator:
         "saudacao": "guardiao",
         "despedida": "guardiao",
         "cofre": "mestre_cofres",
-        "expansao": "expansao_pipeline",  # Pipeline completo
+        "expansao": "mestre_cofres",  # Mestre avalia, direciona para Oráculo se necessário
         "cambio": "cambista",
         "honra": "mestre_cofres",
         "ajuda": "guardiao"
@@ -284,8 +283,7 @@ class ADKOrchestrator:
             "guardiao": "Guardião do Portão",
             "mestre_cofres": "Mestre dos Cofres",
             "cambista": "Cambista dos Mares",
-            "oraculo": "Oráculo de Braavos",
-            "expansao_pipeline": "Mestre dos Cofres"
+            "oraculo": "Oráculo de Braavos"
         }
         return nomes.get(agente_id, "Banco de Ferro")
 
