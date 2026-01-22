@@ -1,6 +1,6 @@
 """
 Agents Layer - Agentes Inteligentes do Banco de Ferro
-Implementação usando Google ADK com Context Engineering
+Google ADK SDK + OpenRouter LLM
 """
 
 # ADK Setup
@@ -23,7 +23,7 @@ from .adk_orchestrator import orchestrator, ADKOrchestrator, OrchestrationResult
 # ADK Runner
 from .adk_runner import agent_runner, ADKAgentRunner, AgentResponse
 
-# Legacy agents (fallback se ADK não disponível)
+# Legacy agents (fallback se ADK nao disponivel)
 from .base import BaseAgent
 from .orchestrator import AgentOrchestrator
 from .guardiao import GuardiaoAgent

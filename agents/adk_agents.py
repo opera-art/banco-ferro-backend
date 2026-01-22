@@ -4,17 +4,53 @@ Banco de Ferro de Braavos
 
 Baseado no Desafio Técnico: Agente Bancário Inteligente
 Temática: Game of Thrones - Banco de Ferro de Braavos
+
+Suporta múltiplos providers de LLM via LiteLLM:
+- OpenRouter (Claude, GPT-4, Llama, etc.)
+- Google Gemini (fallback)
 """
 
 from google.adk.agents import LlmAgent, SequentialAgent, LoopAgent
 from google.adk.tools import FunctionTool
-from typing import Dict, Any, Optional
+from google.adk.models.lite_llm import LiteLlm
+from typing import Dict, Any, Optional, Union
 from datetime import datetime
 import pandas as pd
 import os
 
-# Modelo padrão
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+# ════════════════════════════════════════════════════════════════════════════
+# CONFIGURAÇÃO DO MODELO LLM
+# ════════════════════════════════════════════════════════════════════════════
+
+# OpenRouter config
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "anthropic/claude-3.5-sonnet")
+OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+
+# Gemini fallback
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+
+
+def get_llm_model() -> Union[LiteLlm, str]:
+    """
+    Retorna o modelo LLM configurado.
+    Prioriza OpenRouter se a chave estiver configurada,
+    caso contrário usa Gemini como fallback.
+    """
+    if OPENROUTER_API_KEY:
+        # Usa OpenRouter via LiteLLM
+        return LiteLlm(
+            model=f"openrouter/{OPENROUTER_MODEL}",
+            api_key=OPENROUTER_API_KEY,
+            api_base=OPENROUTER_BASE_URL
+        )
+    else:
+        # Fallback para Gemini
+        return GEMINI_MODEL
+
+
+# Modelo usado por todos os agentes
+MODEL = get_llm_model()
 
 # Paths dos arquivos CSV
 DATA_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
