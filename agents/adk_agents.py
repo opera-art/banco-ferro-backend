@@ -799,20 +799,62 @@ cambista_agent = LlmAgent(
 # ════════════════════════════════════════════════════════════════════════════
 # PIPELINES (Agentes Compostos)
 # ════════════════════════════════════════════════════════════════════════════
+# NOTA: No Google ADK, um agente só pode ter um parent.
+# Pipelines são criados sob demanda via factory functions.
 
-# Pipeline de Expansão: Mestre → Oráculo (quando rejeitado)
-expansao_pipeline = SequentialAgent(
-    name="ExpansaoPipeline",
-    description="Processa pedidos de expansão: Mestre avalia, Oráculo entrevista se necessário",
-    sub_agents=[mestre_cofres_agent, oraculo_agent]
-)
 
-# Pipeline completo de atendimento
-atendimento_pipeline = SequentialAgent(
-    name="AtendimentoCompleto",
-    description="Fluxo completo: Guardião autentica → Serviço apropriado",
-    sub_agents=[guardiao_agent, mestre_cofres_agent]
-)
+def create_expansao_pipeline():
+    """
+    Cria pipeline de Expansão: Mestre → Oráculo (quando rejeitado).
+    Cria novas instâncias dos agentes para evitar conflito de parent.
+    """
+    mestre = LlmAgent(
+        name="MestreDosCofres_Expansao",
+        model=MODEL,
+        instruction=PROMPT_MESTRE_COFRES,
+        tools=[tool_consultar_cofre, tool_calcular_limite, tool_registrar_peticao,
+               tool_avaliar_peticao, tool_encerrar],
+        output_key="analise_mestre"
+    )
+    oraculo = LlmAgent(
+        name="OraculoBraavos_Expansao",
+        model=MODEL,
+        instruction=PROMPT_ORACULO,
+        tools=[tool_calcular_honra, tool_atualizar_honra, tool_encerrar],
+        output_key="avaliacao_oraculo"
+    )
+    return SequentialAgent(
+        name="ExpansaoPipeline",
+        description="Processa pedidos de expansão: Mestre avalia, Oráculo entrevista se necessário",
+        sub_agents=[mestre, oraculo]
+    )
+
+
+def create_atendimento_pipeline():
+    """
+    Cria pipeline completo de atendimento: Guardião → Mestre.
+    Cria novas instâncias dos agentes para evitar conflito de parent.
+    """
+    guardiao = LlmAgent(
+        name="GuardiaoDoPortao_Atendimento",
+        model=MODEL,
+        instruction=PROMPT_GUARDIAO,
+        tools=[tool_verificar_selo, tool_autenticar, tool_encerrar],
+        output_key="resposta_guardiao"
+    )
+    mestre = LlmAgent(
+        name="MestreDosCofres_Atendimento",
+        model=MODEL,
+        instruction=PROMPT_MESTRE_COFRES,
+        tools=[tool_consultar_cofre, tool_calcular_limite, tool_registrar_peticao,
+               tool_avaliar_peticao, tool_encerrar],
+        output_key="analise_mestre"
+    )
+    return SequentialAgent(
+        name="AtendimentoCompleto",
+        description="Fluxo completo: Guardião autentica → Serviço apropriado",
+        sub_agents=[guardiao, mestre]
+    )
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -824,8 +866,6 @@ AGENTS_REGISTRY = {
     "mestre_cofres": mestre_cofres_agent,
     "oraculo": oraculo_agent,
     "cambista": cambista_agent,
-    "expansao_pipeline": expansao_pipeline,
-    "atendimento_pipeline": atendimento_pipeline
 }
 
 

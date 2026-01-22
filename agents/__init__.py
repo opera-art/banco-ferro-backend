@@ -12,7 +12,8 @@ from .adk_agents import (
     mestre_cofres_agent,
     cambista_agent,
     oraculo_agent,
-    expansao_pipeline,
+    create_expansao_pipeline,
+    create_atendimento_pipeline,
     AGENTS_REGISTRY,
     get_agent
 )
@@ -48,7 +49,8 @@ __all__ = [
     "mestre_cofres_agent",
     "cambista_agent",
     "oraculo_agent",
-    "expansao_pipeline",
+    "create_expansao_pipeline",
+    "create_atendimento_pipeline",
     # Legacy
     "BaseAgent",
     "AgentOrchestrator",
