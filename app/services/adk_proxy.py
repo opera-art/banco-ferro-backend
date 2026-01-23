@@ -68,10 +68,10 @@ class ADKProxy:
         url = f"{self.base_url}/run_sse"
 
         payload = {
-            "appName": self.app_name,
-            "userId": user_id,
-            "sessionId": session_id,
-            "newMessage": {
+            "app_name": self.app_name,
+            "user_id": user_id,
+            "session_id": session_id,
+            "new_message": {
                 "role": "user",
                 "parts": [{"text": message}]
             },
@@ -98,17 +98,16 @@ class ADKProxy:
         message: str
     ) -> dict:
         """Envia mensagem sem streaming (resposta completa)."""
-        url = f"{self.base_url}/run_sse"
+        url = f"{self.base_url}/run"
 
         payload = {
-            "appName": self.app_name,
-            "userId": user_id,
-            "sessionId": session_id,
-            "newMessage": {
+            "app_name": self.app_name,
+            "user_id": user_id,
+            "session_id": session_id,
+            "new_message": {
                 "role": "user",
                 "parts": [{"text": message}]
-            },
-            "streaming": False
+            }
         }
 
         async with httpx.AsyncClient(timeout=self.timeout) as client:
