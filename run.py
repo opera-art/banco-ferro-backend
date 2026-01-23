@@ -1,5 +1,5 @@
 """
-Script para rodar o backend do Banco de Ferro.
+Run the backend server
 """
 import uvicorn
 from app.config import get_settings
@@ -8,11 +8,9 @@ settings = get_settings()
 
 if __name__ == "__main__":
     print("=" * 60)
-    print("Banco de Ferro de Braavos - Backend")
-    print("Valar Morghulis")
+    print("Banco de Ferro Backend")
     print("=" * 60)
-    print(f"Iniciando em http://{settings.HOST}:{settings.PORT}")
-    print(f"ADK Proxy -> {settings.ADK_URL}")
+    print(f"Starting at http://{settings.HOST}:{settings.PORT}")
     print("=" * 60)
 
     uvicorn.run(

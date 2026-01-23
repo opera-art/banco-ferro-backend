@@ -1,5 +1,5 @@
 """
-Rate Limiting por IP - Banco de Ferro
+Rate limiting by IP
 """
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -11,17 +11,17 @@ from app.config import get_settings
 
 settings = get_settings()
 
-# Limiter baseado no IP do cliente
+# limiter based on client ip
 limiter = Limiter(key_func=get_remote_address)
 
 
 async def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded):
-    """Handler customizado para quando o rate limit é excedido."""
+    """Handler for when rate limit is exceeded."""
     return JSONResponse(
         status_code=429,
         content={
             "error": "rate_limit_exceeded",
-            "message": "Muitas requisições. Por favor, aguarde um momento.",
+            "message": "Too many requests. Please wait a moment.",
             "detail": str(exc.detail)
         }
     )

@@ -1,11 +1,11 @@
 """
-Proxy para o ADK Server - Banco de Ferro
-Todas as chamadas ao ADK passam por aqui para esconder URLs/credenciais do frontend.
+ADK server proxy
+All ADK calls go through here to hide urls and credentials from frontend.
 """
 import httpx
-import json
 import logging
 from typing import AsyncGenerator
+from urllib.parse import quote
 
 from app.config import get_settings
 
@@ -13,17 +13,31 @@ settings = get_settings()
 logger = logging.getLogger(__name__)
 
 
+def sanitize_id(value: str) -> str:
+    """URL encode ID to prevent path traversal."""
+    if not value:
+        return ""
+    return quote(str(value), safe="")
+
+
 class ADKProxy:
-    """Proxy assíncrono para o ADK Server."""
+    """Async proxy for the ADK server."""
 
     def __init__(self):
         self.base_url = settings.ADK_URL
         self.app_name = settings.ADK_APP_NAME
         self.timeout = settings.ADK_TIMEOUT
+        # granular timeout for streaming (llms can be slow between chunks)
+        self.stream_timeout = httpx.Timeout(
+            connect=10.0,
+            read=300.0,
+            write=10.0,
+            pool=5.0
+        )
 
     async def create_session(self, user_id: str) -> dict:
-        """Cria uma nova sessão no ADK."""
-        url = f"{self.base_url}/apps/{self.app_name}/users/{user_id}/sessions"
+        """Create a new session in ADK."""
+        url = f"{self.base_url}/apps/{self.app_name}/users/{sanitize_id(user_id)}/sessions"
 
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             response = await client.post(url, json={})
@@ -31,24 +45,19 @@ class ADKProxy:
             return response.json()
 
     async def get_session(self, user_id: str, session_id: str) -> dict | None:
-        """Obtém uma sessão existente."""
-        url = f"{self.base_url}/apps/{self.app_name}/users/{user_id}/sessions/{session_id}"
+        """Get an existing session."""
+        url = f"{self.base_url}/apps/{self.app_name}/users/{sanitize_id(user_id)}/sessions/{sanitize_id(session_id)}"
 
         async with httpx.AsyncClient(timeout=self.timeout) as client:
-            try:
-                response = await client.get(url)
-                if response.status_code == 404:
-                    return None
-                response.raise_for_status()
-                return response.json()
-            except httpx.HTTPStatusError as e:
-                if e.response.status_code == 404:
-                    return None
-                raise
+            response = await client.get(url)
+            if response.status_code == 404:
+                return None
+            response.raise_for_status()
+            return response.json()
 
     async def list_sessions(self, user_id: str) -> list[dict]:
-        """Lista todas as sessões de um usuário."""
-        url = f"{self.base_url}/apps/{self.app_name}/users/{user_id}/sessions"
+        """List all sessions for a user."""
+        url = f"{self.base_url}/apps/{self.app_name}/users/{sanitize_id(user_id)}/sessions"
 
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             response = await client.get(url)
@@ -61,10 +70,7 @@ class ADKProxy:
         session_id: str,
         message: str
     ) -> AsyncGenerator[str, None]:
-        """
-        Envia mensagem e retorna stream SSE de resposta.
-        O ADK retorna eventos SSE que são repassados ao frontend.
-        """
+        """Send message and return SSE stream response."""
         url = f"{self.base_url}/run_sse"
 
         payload = {
@@ -78,7 +84,7 @@ class ADKProxy:
             "streaming": True
         }
 
-        async with httpx.AsyncClient(timeout=None) as client:
+        async with httpx.AsyncClient(timeout=self.stream_timeout) as client:
             async with client.stream(
                 "POST",
                 url,
@@ -97,7 +103,7 @@ class ADKProxy:
         session_id: str,
         message: str
     ) -> dict:
-        """Envia mensagem sem streaming (resposta completa)."""
+        """Send message without streaming (complete response)."""
         url = f"{self.base_url}/run"
 
         payload = {
@@ -116,5 +122,5 @@ class ADKProxy:
             return response.json()
 
 
-# Instância singleton
+# singleton instance
 adk_proxy = ADKProxy()
